@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -43,6 +44,7 @@ async def lifespan(app: FastAPI):
 
     app.state.config_store = config_store
     app.state.worker = worker
+    app.state.config_admin_password = settings.config_admin_password
 
     try:
         await worker.start()
@@ -67,6 +69,13 @@ def worker(request: Request) -> ProcessingWorker:
     return request.app.state.worker
 
 
+def verify_config_password(supplied_password: str, admin_password: str) -> None:
+    if not admin_password:
+        raise HTTPException(status_code=500, detail="CONFIG_ADMIN_PASSWORD is not set")
+    if not secrets.compare_digest(supplied_password, admin_password):
+        raise HTTPException(status_code=403, detail="配置保存密码不正确")
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index() -> str:
     return HTML_PAGE
@@ -84,12 +93,18 @@ async def get_config(request: Request) -> ServiceConfig:
 
 @app.put("/api/config", response_model=ServiceConfig)
 async def put_config(request: Request, config: ServiceConfig) -> ServiceConfig:
+    verify_config_password(
+        supplied_password=request.headers.get("x-config-password", ""),
+        admin_password=request.app.state.config_admin_password,
+    )
     return config_store(request).save(config)
 
 
 @app.get("/api/status")
 async def get_status(request: Request) -> dict:
-    return worker(request).state.snapshot()
+    status = worker(request).state.snapshot()
+    status["config_password_enabled"] = bool(request.app.state.config_admin_password)
+    return status
 
 
 @app.post("/api/run-once")

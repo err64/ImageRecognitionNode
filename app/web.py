@@ -80,7 +80,7 @@ HTML_PAGE = r"""<!doctype html>
       font-size: 12px;
       font-weight: 600;
     }
-    input[type="text"], input[type="number"], textarea {
+    input[type="text"], input[type="number"], input[type="password"], textarea {
       width: 100%;
       border: 1px solid var(--line);
       border-radius: 6px;
@@ -221,6 +221,7 @@ HTML_PAGE = r"""<!doctype html>
           <label>比例<input id="aspect_ratio" type="text" /></label>
           <label>轮询秒数<input id="poll_interval_seconds" type="number" min="1" step="1" /></label>
           <label>并发数<input id="max_concurrency" type="number" min="1" max="10" step="1" /></label>
+          <label>保存密码<input id="config_password" type="password" autocomplete="current-password" /></label>
         </div>
         <label class="toggle">
           <span>启用后台轮询</span>
@@ -298,6 +299,7 @@ HTML_PAGE = r"""<!doctype html>
         <div class="status-row"><span>上次结束</span><span>${status.last_run_finished_at || "-"}</span></div>
         <div class="status-row"><span>匹配/成功/失败</span><span>${last.matched ?? "-"} / ${last.succeeded ?? "-"} / ${last.failed ?? "-"}</span></div>
         <div class="status-row"><span>缺少变量</span><span>${missing}</span></div>
+        <div class="status-row"><span>保存密码</span><span>${status.config_password_enabled ? "已启用" : "未配置"}</span></div>
         <div class="status-row"><span>最近错误</span><span>${status.last_error || "-"}</span></div>
       `;
     }
@@ -324,10 +326,15 @@ HTML_PAGE = r"""<!doctype html>
     }
 
     async function saveConfig() {
+      const password = $("config_password").value;
+      if (!password) {
+        setMessage("请输入保存密码", true);
+        return;
+      }
       setMessage("保存中...");
       const saved = await requestJson("/api/config", {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Config-Password": password },
         body: JSON.stringify(getForm())
       });
       setForm(saved);

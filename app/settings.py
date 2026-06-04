@@ -27,6 +27,7 @@ class Settings:
     feishu_app_token: str
     feishu_main_table_id: str
     ark_api_key: str
+    config_admin_password: str
     poll_interval_seconds: int = 120
     max_concurrency: int = 3
     config_path: Path = Path("data/config.json")
@@ -39,6 +40,7 @@ class Settings:
             feishu_app_token=os.getenv("FEISHU_APP_TOKEN", "").strip(),
             feishu_main_table_id=os.getenv("FEISHU_MAIN_TABLE_ID", "").strip(),
             ark_api_key=os.getenv("ARK_API_KEY", "").strip(),
+            config_admin_password=os.getenv("CONFIG_ADMIN_PASSWORD", "").strip(),
             poll_interval_seconds=max(1, _int_env("POLL_INTERVAL_SECONDS", 120)),
             max_concurrency=min(10, max(1, _int_env("MAX_CONCURRENCY", 3))),
             config_path=Path(os.getenv("CONFIG_PATH", "data/config.json")),

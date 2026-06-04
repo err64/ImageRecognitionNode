@@ -8,6 +8,7 @@
 
    ```env
    ARK_API_KEY=你的火山方舟 API Key
+   CONFIG_ADMIN_PASSWORD=保存配置时输入的密码
    ```
 
 2. 启动服务：
@@ -42,6 +43,7 @@
 - `GET /healthz`：健康检查。
 
 配置会保存到 `data/config.json`，Docker Compose 已将 `./data` 挂载到容器内。
+保存配置需要在页面输入 `.env` 中的 `CONFIG_ADMIN_PASSWORD`；该密码只用于保存配置，不影响手动运行或后台轮询。
 
 ## 本地验证
 
